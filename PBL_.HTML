@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Automata Theory Simulator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,sans-serif}
+body{background:#D6EAF8;color:#1B2631;padding:20px}
+.student-info{
+    position:fixed;
+    top:15px;
+    right:20px;
+    background:#EBF5FB;
+    padding:10px 15px;
+    border-radius:10px;
+    font-size:13px;
+    color:#154360;
+    box-shadow:0 2px 6px rgba(0,0,0,0.1);
+    z-index:1000;
+}
+.about-panel{
+    background:#F8FBFF;
+    border-left:6px solid #3498DB;
+    padding:20px;
+    margin-bottom:20px;
+    border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.08);
+}
+
+.about-panel h2{
+    color:#154360;
+    margin-bottom:10px;
+}
+
+.about-panel p{
+    line-height:1.7;
+    color:#2C3E50;
+    margin-bottom:10px;
+}
+
+.container{max-width:1200px;margin:auto}
+.title-panel,
+.input-panel,
+.panel{
+    background:#FFFFFF;
+    border-radius:18px;
+    padding:22px;
+    box-shadow:0 6px 15px rgba(0,0,0,0.08);
+    border:1px solid #D4E6F1;
+}
+.title-panel{
+    text-align:center;
+    margin-bottom:20px;
+    background:linear-gradient(135deg,#3498DB,#5DADE2);
+    color:white;
+}
+.title-panel h1{
+    color:white;
+    font-size:34px;
+    margin-bottom:8px;
+}
+
+.title-panel p{
+    color:#FDFEFE;
+    font-size:16px;
+}
+.title-panel h1,.panel h2{color:#154360}
+.input-panel{margin-bottom:20px}
+.input-row{display:flex;gap:10px;flex-wrap:wrap}
+select,input{padding:12px;border:2px solid #3498DB;border-radius:8px}
+input{flex:1}
+button{background:#3498DB;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer}
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.stack-container{display:flex;flex-direction:column-reverse;align-items:center;min-height:260px;border:2px dashed #3498DB;border-radius:10px;padding:10px}
+.stack-item{width:80px;height:40px;background:#3498DB;color:#fff;margin:3px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.result{text-align:center;font-size:28px;font-weight:bold;margin-top:15px}
+.accepted{color:green}.rejected{color:red}
+table{width:100%;border-collapse:collapse}
+th{background:#3498DB;color:white;padding:10px}
+td{border:1px solid #ccc;padding:8px;text-align:center}
+.testcases{margin-top:15px;background:white;padding:10px;border-radius:8px}
+.success{color:green}.fail{color:red}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="student-info">
+    <strong>Bisma Fatima</strong><br>
+    Roll No: F24605036
+</div>
+<div class="container">
+<div class="title-panel">
+<h1>Automata Theory Simulator</h1>
+<p>Multi-Language PDA Stack Simulator</p>
+</div>
+
+<div class="about-panel">
+    <h2>About Automata Theory</h2>
+
+    <p>
+        Automata Theory is a branch of Computer Science that studies
+        abstract machines and the problems they can solve. It forms the
+        theoretical foundation of compilers, programming languages,
+        artificial intelligence, and formal language processing.
+    </p>
+
+    <p>
+        A Pushdown Automaton (PDA) is an advanced computational model
+        equipped with a stack. PDAs are used to recognize Context-Free
+        Languages (CFLs), such as balanced parentheses, palindromes,
+        and the language aⁿbⁿ. This simulator demonstrates PDA behavior
+        through interactive stack visualization and transition tracking.
+    </p>
+</div>
+
+<div class="input-panel">
+<div class="input-row">
+<select id="language">
+<option value="paren">Balanced Parentheses PDA</option>
+<option value="anbn">aⁿbⁿ PDA</option>
+<option value="palindrome">Palindrome PDA (abc$cba)</option>
+</select>
+<input id="inputString" placeholder="Enter input string">
+<button onclick="runSimulation()">Run Simulation</button>
+</div>
+
+<div class="testcases">
+<p class="success">
+	Parentheses: (), (()), (()())</p>
+<p class="success">
+	aⁿbⁿ: ab, aabb, aaabbb
+</p>
+<p class="success">
+	Palindrome: abc$cba, aa$aa
+</p>
+<p class="fail">
+	Rejected: ((), aab, abc$abc
+</p>
+</div>
+</div>
+
+<div class="main-grid">
+<div class="panel">
+<h2>Stack Visualization</h2>
+<div id="stackContainer" class="stack-container"></div>
+<div id="result" class="result"></div>
+</div>
+
+<div class="panel">
+<h2>Transition Log</h2>
+<table>
+<thead><tr><th>Input</th><th>Action</th></tr></thead>
+<tbody id="logBody"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<script>
+let stack=[];
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function updateStack(){
+ let c=document.getElementById("stackContainer");
+ c.innerHTML="";
+ stack.forEach(x=>{
+   let d=document.createElement("div");
+   d.className="stack-item";
+   d.textContent=x;
+   c.appendChild(d);
+ });
+}
+
+function addLog(sym,action){
+ let row=document.createElement("tr");
+ row.innerHTML=`<td>${sym}</td><td>${action}</td>`;
+ document.getElementById("logBody").appendChild(row);
+}
+
+function clearSim(){
+ stack=[];
+ updateStack();
+ document.getElementById("logBody").innerHTML="";
+ document.getElementById("result").innerHTML="";
+}
+
+async function runSimulation(){
+ clearSim();
+ let lang=document.getElementById("language").value;
+ if(lang==="paren") await runParen();
+ else if(lang==="anbn") await runAnBn();
+ else await runPalindrome();
+}
+
+async function runParen(){
+ let input=document.getElementById("inputString").value.trim();
+ let reject=false;
+
+ for(let ch of input){
+   await sleep(250);
+   if(ch==="("){stack.push("(");updateStack();addLog(ch,"Push (");}
+   else if(ch===")"){
+      if(stack.length===0){reject=true;addLog(ch,"Pop Empty");break;}
+      stack.pop();updateStack();addLog(ch,"Pop (");
+   } else {reject=true;break;}
+ }
+
+ showResult(!reject && stack.length===0);
+}
+
+async function runAnBn(){
+ let input=document.getElementById("inputString").value.trim();
+ let phase="a", reject=false;
+
+ for(let ch of input){
+   await sleep(250);
+   if(phase==="a"){
+      if(ch==="a"){stack.push("A");updateStack();addLog(ch,"Push A");}
+      else if(ch==="b"){
+         phase="b";
+         if(stack.length===0){reject=true;break;}
+         stack.pop();updateStack();addLog(ch,"Pop A");
+      } else {reject=true;break;}
+   } else {
+      if(ch==="b"){
+         if(stack.length===0){reject=true;break;}
+         stack.pop();updateStack();addLog(ch,"Pop A");
+      } else {reject=true;break;}
+   }
+ }
+ showResult(!reject && stack.length===0);
+}
+
+async function runPalindrome(){
+ let input=document.getElementById("inputString").value.trim();
+ let parts=input.split("$");
+ if(parts.length!==2){showResult(false,"Use abc$cba format");return;}
+
+ let left=parts[0], right=parts[1];
+ for(let ch of left){
+   stack.push(ch); updateStack(); addLog(ch,"Push "+ch); await sleep(250);
+ }
+
+ let reject=false;
+ for(let ch of right){
+   if(stack.length===0){reject=true;break;}
+   let top=stack.pop(); updateStack(); addLog(ch,"Compare "+top);
+   if(top!==ch){reject=true;break;}
+   await sleep(250);
+ }
+
+ showResult(!reject && stack.length===0);
+}
+
+function showResult(ok,msg=""){
+ let r=document.getElementById("result");
+ r.className="result "+(ok?"accepted":"rejected");
+ r.textContent= ok ? "✔ ACCEPTED" : ("✖ REJECTED" + (msg?": "+msg:""));
+}
+</script>
+</body>
+</html>
